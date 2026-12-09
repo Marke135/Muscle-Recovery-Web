@@ -1,0 +1,11 @@
+{
+  "name": "Muscle Recovery",
+  "short_name": "Recovery",
+  "description": "Локальный трекер тренировок и восстановления мышц",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b0d",
+  "theme_color": "#090b0d",
+  "lang": "ru"
+}

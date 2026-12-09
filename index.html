@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b0d">
+  <meta name="description" content="Локальный трекер тренировок и восстановления мышц с AI Coach.">
+  <title>Muscle Recovery</title>
+  <link rel="icon" href="data:,">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Muscle Recovery — главная">
+        <span class="brand-mark">MR</span>
+        <span><strong>MUSCLE</strong><small>RECOVERY</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="offline-pill"><i></i> Локальный режим</span>
+        <button class="icon-button" id="open-coach" aria-label="Открыть AI Coach" title="AI Coach">✦</button>
+      </div>
+    </header>
+
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="sidebar-label">Тренировки</div>
+        <nav class="main-nav" aria-label="Основная навигация">
+          <button class="nav-link active" data-view="home"><span>⌂</span>Главная</button>
+          <button class="nav-link" data-view="history"><span>◷</span>История</button>
+          <button class="nav-link" data-view="analytics"><span>⌁</span>Аналитика</button>
+          <div class="sidebar-label nav-settings-label">Приложение</div>
+          <button class="nav-link" data-view="settings"><span>⚙</span>Настройки</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="status-dot"></div>
+          <span>Данные хранятся<br>в этом браузере</span>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div id="notice-region" aria-live="polite"></div>
+        <section class="view active" id="view-home" aria-labelledby="home-title">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow" id="today-label"></p>
+              <h1 id="home-title">Твоё тело. Твой ритм.</h1>
+              <p class="muted">Отслеживай нагрузку и возвращайся к тренировкам осознанно.</p>
+            </div>
+            <button class="button button-primary add-workout">＋ Добавить тренировку</button>
+          </div>
+
+          <div class="summary-grid">
+            <article class="summary-card">
+              <span class="summary-icon red">↗</span>
+              <div><span class="summary-label">На восстановлении</span><strong id="recovering-count">0</strong></div>
+              <span class="summary-foot">мышечных групп</span>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon green">✓</span>
+              <div><span class="summary-label">Готовы к нагрузке</span><strong id="ready-count">0</strong></div>
+              <span class="summary-foot">по таймеру</span>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon neutral">◷</span>
+              <div><span class="summary-label">Тренировок за неделю</span><strong id="week-count">0</strong></div>
+              <span class="summary-foot">с этой недели</span>
+            </article>
+          </div>
+
+          <div class="home-grid">
+            <article class="panel map-panel">
+              <div class="panel-heading">
+                <div><p class="eyebrow">MUSCLE MAP</p><h2>Состояние мышц</h2></div>
+                <div class="segmented" role="group" aria-label="Вид модели">
+                  <button class="segment active" data-body-view="front">Спереди</button>
+                  <button class="segment" data-body-view="back">Сзади</button>
+                </div>
+              </div>
+              <div class="map-content">
+                <div class="body-map" id="home-map"></div>
+                <aside class="muscle-inspector" id="muscle-inspector">
+                  <span class="inspector-kicker">ВЫБЕРИ ГРУППУ</span>
+                  <h3>Нажми на участок тела</h3>
+                  <p class="muted">Цвет показывает состояние таймера восстановления.</p>
+                </aside>
+              </div>
+              <div class="legend">
+                <span><i class="legend-dot green"></i> Восстановилась</span>
+                <span><i class="legend-dot red"></i> Восстанавливается</span>
+                <span><i class="legend-dot gray"></i> Нет данных</span>
+              </div>
+            </article>
+
+            <aside class="right-column">
+              <article class="panel next-panel">
+                <p class="eyebrow">СЛЕДУЮЩИЙ ТАЙМЕР</p>
+                <h2 id="next-muscle">Пока нет таймеров</h2>
+                <p id="next-time" class="muted">Добавь тренировку, чтобы начать отсчёт.</p>
+                <div class="countdown-track"><span id="next-progress"></span></div>
+                <p class="small-muted" id="recovery-setting-note">Настройка по умолчанию: 48 часов</p>
+              </article>
+              <article class="panel coach-promo">
+                <div class="promo-symbol">✦</div>
+                <p class="eyebrow">AI COACH · ПО ЖЕЛАНИЮ</p>
+                <h2>Тренер и аналитик — в одном чате</h2>
+                <p class="muted">Подключи совместимый AI API, чтобы обсуждать тренировки или анализировать реальные данные.</p>
+                <button class="button button-secondary open-coach">Открыть AI Coach <span>→</span></button>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-history" aria-labelledby="history-title">
+          <div class="page-heading compact-heading">
+            <div><p class="eyebrow">ЖУРНАЛ</p><h1 id="history-title">История тренировок</h1><p class="muted">Сохранённые сессии и календарь активности.</p></div>
+            <button class="button button-primary add-workout">＋ Добавить тренировку</button>
+          </div>
+          <div class="history-grid">
+            <article class="panel calendar-panel">
+              <div class="calendar-heading">
+                <h2 id="calendar-month"></h2>
+                <div><button class="icon-button subtle" id="calendar-prev" aria-label="Предыдущий месяц">‹</button><button class="icon-button subtle" id="calendar-next" aria-label="Следующий месяц">›</button></div>
+              </div>
+              <div class="calendar-grid" id="calendar-grid"></div>
+              <div class="legend"><span><i class="legend-dot green"></i> Есть тренировка</span></div>
+            </article>
+            <article class="panel history-panel">
+              <div class="panel-heading"><div><p class="eyebrow">ПОСЛЕДНИЕ СЕССИИ</p><h2>Тренировки</h2></div><span class="count-badge" id="history-total">0</span></div>
+              <div id="workout-list" class="workout-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-analytics" aria-labelledby="analytics-title">
+          <div class="page-heading compact-heading">
+            <div><p class="eyebrow">ДАННЫЕ И ВЫВОДЫ</p><h1 id="analytics-title">Аналитика</h1><p class="muted">Показатели рассчитываются из твоих локальных записей.</p></div>
+            <button class="button button-primary open-analyst">✦ Анализировать с AI</button>
+          </div>
+          <div class="summary-grid analytics-summary">
+            <article class="summary-card"><span class="summary-icon red">◷</span><div><span class="summary-label">За неделю</span><strong id="stats-week">0</strong></div><span class="summary-foot">тренировок</span></article>
+            <article class="summary-card"><span class="summary-icon green">▦</span><div><span class="summary-label">За месяц</span><strong id="stats-month">0</strong></div><span class="summary-foot">тренировок</span></article>
+            <article class="summary-card"><span class="summary-icon neutral">∑</span><div><span class="summary-label">Всего</span><strong id="stats-total">0</strong></div><span class="summary-foot">тренировок</span></article>
+          </div>
+          <article class="panel frequency-panel">
+            <div class="panel-heading"><div><p class="eyebrow">РАСПРЕДЕЛЕНИЕ НАГРУЗКИ</p><h2>Частота мышечных групп</h2></div></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Мышечная группа</th><th>Тренировок</th><th>Средний интервал</th><th>Состояние</th></tr></thead><tbody id="frequency-list"></tbody></table>
+            </div>
+          </article>
+        </section>
+
+        <section class="view" id="view-settings" aria-labelledby="settings-title">
+          <div class="page-heading compact-heading"><div><p class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</p><h1 id="settings-title">Настройки</h1><p class="muted">Трекер работает локально. AI-подключение необязательно.</p></div></div>
+          <div class="settings-grid">
+            <article class="panel settings-panel">
+              <p class="eyebrow">ВОССТАНОВЛЕНИЕ</p><h2>Таймеры мышц</h2>
+              <p class="muted">Ориентировочная длительность таймера; она не гарантирует физиологическую готовность.</p>
+              <label class="field-label" for="recovery-hours">Длительность, часов</label>
+              <div class="inline-field"><input id="recovery-hours" type="number" min="1" max="336" value="48"><button class="button button-secondary" id="save-recovery">Сохранить</button></div>
+              <p class="small-muted">По умолчанию 48 часов · допустимо 1–336</p>
+              <div class="setting-row"><div><strong>Уведомления</strong><p class="small-muted">Напоминания пока веб-приложение открыто в этой вкладке.</p></div><button class="button button-secondary" id="enable-notifications">Разрешить браузеру</button></div>
+            </article>
+
+            <article class="panel settings-panel">
+              <div class="panel-heading"><div><p class="eyebrow">AI CONNECTIONS</p><h2>Подключения к AI</h2></div><button class="button button-secondary" id="add-connection">＋ Добавить</button></div>
+              <p class="muted">Укажи полный OpenAI-compatible Chat Completions URL, модель и при необходимости ключ. Требуется доступность endpoint и разрешённый CORS.</p>
+              <div id="connection-list" class="connection-list"></div>
+              <div class="agent-selectors">
+                <label>AI Personal Trainer<select id="trainer-connection"></select></label>
+                <label>AI Workout Analyst<select id="analyst-connection"></select></label>
+              </div>
+              <label class="toggle-row"><span><strong>Включить AI Coach</strong><small>Запросы отправляются выбранному API только при отправке сообщения.</small></span><input id="ai-enabled" type="checkbox"></label>
+              <p class="privacy-note">Ключ хранится только в памяти этой вкладки и не записывается в localStorage или резервную копию. После перезагрузки его нужно ввести снова. Не используйте недоверенные серверы.</p>
+            </article>
+
+            <article class="panel settings-panel data-panel">
+              <p class="eyebrow">ЛОКАЛЬНЫЕ ДАННЫЕ</p><h2>Экспорт и импорт</h2>
+              <p class="muted">JSON-резервная копия включает тренировки и настройки, но не API-ключи.</p>
+              <div class="button-row"><button class="button button-secondary" id="export-data">Экспортировать JSON</button><button class="button button-secondary" id="import-data">Импортировать JSON</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
+              <button class="button button-danger" id="reset-data">Сбросить историю</button>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="workout-dialog" class="modal">
+    <form method="dialog" id="workout-form">
+      <div class="modal-heading"><div><p class="eyebrow">ЛОКАЛЬНАЯ ЗАПИСЬ</p><h2 id="workout-dialog-title">Добавить тренировку</h2></div><button type="button" class="icon-button close-dialog" aria-label="Закрыть">×</button></div>
+      <label class="field-label" for="workout-datetime">Дата и время</label><input id="workout-datetime" type="datetime-local" required>
+      <div class="segmented workout-view-switch"><button type="button" class="segment active" data-editor-view="front">Спереди</button><button type="button" class="segment" data-editor-view="back">Сзади</button></div>
+      <div class="body-map editor-map" id="editor-map"></div>
+      <p class="small-muted">Нажми на зоны карты или отметь группы списком.</p>
+      <div class="muscle-picker" id="muscle-picker"></div>
+      <p class="form-error" id="workout-error"></p>
+      <div class="modal-actions"><button type="button" class="button button-secondary close-dialog">Отмена</button><button type="submit" class="button button-primary">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="connection-dialog" class="modal">
+    <form method="dialog" id="connection-form">
+      <div class="modal-heading"><div><p class="eyebrow">AI CONNECTION</p><h2 id="connection-dialog-title">Добавить подключение</h2></div><button type="button" class="icon-button close-connection" aria-label="Закрыть">×</button></div>
+      <label class="field-label" for="connection-name">Название</label><input id="connection-name" required placeholder="Например, Groq">
+      <label class="field-label" for="connection-url">Полный API URL</label><input id="connection-url" type="url" required placeholder="https://api.example.com/v1/chat/completions">
+      <label class="field-label" for="connection-key">API Key (необязательно)</label><input id="connection-key" type="password" autocomplete="off" placeholder="Ключ останется только в памяти вкладки">
+      <label class="field-label" for="connection-model">Model Name</label><input id="connection-model" required placeholder="Имя модели">
+      <label class="field-label" for="trainer-model">Модель Personal Trainer (необязательно)</label><input id="trainer-model">
+      <label class="field-label" for="analyst-model">Модель Workout Analyst (необязательно)</label><input id="analyst-model">
+      <p class="form-error" id="connection-error"></p>
+      <div class="modal-actions"><button type="button" class="button button-secondary test-connection">Проверить API</button><button type="submit" class="button button-primary">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="coach-dialog" class="coach-dialog">
+    <div class="coach-shell">
+      <header class="coach-header">
+        <button class="icon-button close-coach" aria-label="Назад">←</button>
+        <div class="coach-title"><span class="brand-mark small-mark">✦</span><div><strong>AI Coach</strong><small id="coach-agent-label">AI Personal Trainer</small></div></div>
+        <button class="icon-button new-chat" aria-label="Новый разговор" title="Очистить текущий разговор">＋</button>
+      </header>
+      <div class="agent-tabs" role="tablist">
+        <button class="agent-tab active" data-agent="trainer" role="tab">Personal Trainer</button>
+        <button class="agent-tab" data-agent="analyst" role="tab">Workout Analyst</button>
+      </div>
+      <div class="analyst-banner" id="analyst-banner" hidden>
+        <div><strong>Анализ тренировок</strong><p>Используются фактические данные браузерной базы. Если чего-то не хватает, аналитик задаст уточняющий вопрос.</p></div>
+        <button class="button button-primary" id="start-analysis">Начать анализ</button>
+      </div>
+      <div class="chat-status" id="chat-status" aria-live="polite"></div>
+      <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+      <div class="chat-composer">
+        <textarea id="chat-input" rows="1" placeholder="Спроси о тренировках или восстановлении…" aria-label="Сообщение"></textarea>
+        <button class="button button-primary send-message" id="send-message">Отправить</button>
+        <button class="button button-danger stop-generation" id="stop-generation" hidden>Остановить</button>
+      </div>
+      <p class="chat-disclaimer">AI может ошибаться. Не используй ответы как медицинский диагноз.</p>
+    </div>
+  </dialog>
+
+  <template id="empty-workouts-template"><div class="empty-state"><span>◷</span><strong>Записей пока нет</strong><p>Сохрани тренировку — она появится в истории.</p><button class="button button-secondary add-workout">Добавить тренировку</button></div></template>
+</body>
+</html>
