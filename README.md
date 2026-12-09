@@ -1,4 +1,24 @@
-# Muscle Recovery — GitHub Pages
+# Muscle Recovery
+
+Трекер тренировок с веб-версией и Android-приложением на WebView.
+
+## Android-приложение
+
+Проект Android расположен в корне репозитория: `app/` содержит исходники приложения, а `gradlew` — Gradle Wrapper. Открой корень репозитория в Android Studio и дождись синхронизации Gradle.
+
+Приложение отображает веб-версию по адресу `https://marke135.github.io/Muscle-Recovery-Web/`. Сначала включи GitHub Pages для репозитория: **Settings → Pages → Build and deployment → GitHub Actions**. Для первой загрузки страницы телефону нужен интернет; настройки WebView включают JavaScript и локальное хранилище для работы приложения.
+
+Сборка APK из командной строки:
+
+```bash
+./gradlew testDebugUnitTest lintDebug assembleDebug
+```
+
+Файл debug APK будет в `app/build/outputs/apk/debug/`. Workflow **Android CI** запускается при push в `main`, при pull request и вручную через GitHub Actions; он выполняет проверки и прикрепляет APK как downloadable artifact.
+
+WebView принимает только HTTPS-соединения. Не включай cleartext-трафик для API без отдельной оценки безопасности.
+
+## Веб-приложение
 
 Статическое веб-приложение без сборщика и сторонних библиотек. Тренировки, таймеры, история, статистика и настройки хранятся в `localStorage` браузера. Интерфейс кэшируется service worker и после первого открытия доступен офлайн. Опциональный AI Coach обращается к заданному пользователем OpenAI-compatible endpoint.
 
