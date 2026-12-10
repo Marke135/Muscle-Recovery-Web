@@ -192,34 +192,99 @@ function recoveryCssClass(status) {
 }
 
 function bodySvg(view, selected = new Set()) {
+  const muscles = MUSCLES.filter((muscle) => muscle.views.includes(view)).map((muscle) => {
+    const points = POSITIONS[view][muscle.id];
+    const centerY = points.reduce((sum, point) => sum + point[1], 0) / points.length;
+    const centerX = points.reduce((sum, point) => sum + point[0], 0) / points.length;
+    return { muscle, points, centerX, centerY };
+  });
+  let leftCount = 0;
+  let rightCount = 0;
+  const entries = muscles.map((entry) => {
+    if (entry.centerX < 140) entry.side = "left";
+    else if (entry.centerX > 160) entry.side = "right";
+    else entry.side = leftCount <= rightCount ? "left" : "right";
+    if (entry.side === "left") leftCount += 1;
+    else rightCount += 1;
+    return entry;
+  });
+  const leaders = ["left", "right"].flatMap((side) => {
+    const sideEntries = entries.filter((entry) => entry.side === side)
+      .sort((a, b) => a.centerY - b.centerY);
+    return sideEntries.map((entry, index) => {
+      const startY = sideEntries.length === 1
+        ? 195
+        : 24 + index * (342 / (sideEntries.length - 1));
+      const point = entry.points.reduce((best, candidate) =>
+        side === "left"
+          ? candidate[0] < best[0] ? candidate : best
+          : candidate[0] > best[0] ? candidate : best
+      );
+      const targetX = point[0] + 120;
+      const targetY = point[1];
+      const startX = side === "left" ? 172 : 368;
+      const elbowX = side === "left" ? 185 : 355;
+      const muscleId = escapeHtml(entry.muscle.id);
+      const recovery = recoveryFor(entry.muscle.id);
+      const stateClass = selected.has(entry.muscle.id) ? "status-selected" : recoveryCssClass(recovery);
+      return {
+        entry,
+        startY,
+        markup: `<path class="muscle-leader ${stateClass}" data-leader-muscle="${muscleId}" d="M ${startX} ${startY} L ${elbowX} ${startY} L ${targetX} ${targetY}"/>`
+      };
+    });
+  });
   const base = `
+    <g transform="translate(120 0)">
     <ellipse class="body-silhouette" cx="150" cy="33" rx="22" ry="27"/>
     <path class="body-silhouette" d="M137 57h26l7 18 27 7 19 18-13 34-12-5-7-28-13-7-2 64 18 39-12 21H125l-12-21 18-39-2-64-13 7-7 28-12 5-13-34 19-18 27-7z"/>
     <path class="body-silhouette" d="M101 101 77 113l-10 73 13 3 19-61 8-14zm98 0 24 12 10 73-13 3-19-61-8-14z"/>
     <path class="body-silhouette" d="m125 218 23 3-3 72-7 80h-17l2-79-13-52zm50 0-23 3 3 72 7 80h17l-2-79 13-52z"/>
     <path class="body-detail" d="M150 92v78m-28-3h56M123 208h54M150 222v55"/>
     <path class="body-detail" d="M150 60v16m-24 13 24 7 24-7"/>
+    </g>
   `;
-  const shapes = POSITIONS[view];
-  const zones = Object.entries(shapes).map(([id, ellipses]) => {
-    const muscle = muscleById(id);
-    if (!muscle) return "";
-    const recovery = recoveryFor(id);
-    const className = selected.has(id) ? "status-selected" : recoveryCssClass(recovery);
-    return ellipses.map(([cx, cy, rx, ry]) => `
-      <g class="muscle-zone ${className}" data-muscle="${id}" role="button" tabindex="0" aria-label="${escapeHtml(muscle.name)}: ${escapeHtml(statusLabel(recovery))}">
-        <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"></ellipse>
-        <text class="zone-label" x="${cx}" y="${cy}">${escapeHtml(muscle.short)}</text>
+  const zones = entries.map(({ muscle, points }) => {
+    const recovery = recoveryFor(muscle.id);
+    const className = selected.has(muscle.id) ? "status-selected" : recoveryCssClass(recovery);
+    return points.map(([cx, cy, rx, ry]) => `
+      <g class="muscle-zone ${className}" data-muscle="${escapeHtml(muscle.id)}" role="button" tabindex="0" aria-label="${escapeHtml(muscle.name)}: ${escapeHtml(statusLabel(recovery))}">
+        <ellipse cx="${cx + 120}" cy="${cy}" rx="${rx}" ry="${ry}"></ellipse>
         <title>${escapeHtml(muscle.name)} · ${escapeHtml(statusLabel(recovery))}</title>
       </g>`).join("");
   }).join("");
-  return `<svg viewBox="0 0 300 390" role="img" aria-label="Модель тела, вид ${view === "front" ? "спереди" : "сзади"}"><g>${base}</g><g>${zones}</g></svg>`;
+  const buttons = leaders.map(({ entry, startY }) => {
+    const { muscle, side } = entry;
+    const recovery = recoveryFor(muscle.id);
+    const active = selected.has(muscle.id);
+    const stateClass = active ? "status-selected" : recoveryCssClass(recovery);
+    const status = escapeHtml(recovery.state === "unknown"
+      ? "Нет данных"
+      : recovery.state === "ready" ? "Готова" : formatRemaining(recovery.endsAt - Date.now()));
+    const sideClass = side === "left" ? "muscle-choice-left" : "muscle-choice-right";
+    return `<button type="button" class="muscle-choice ${sideClass} ${stateClass}${active ? " is-active" : ""}" data-muscle="${escapeHtml(muscle.id)}" aria-pressed="${active}" aria-label="${escapeHtml(muscle.name)}: ${status}" style="top:${(startY / 390) * 100}%"><span class="muscle-choice-name">${escapeHtml(muscle.name)}</span><span class="muscle-choice-state">${escapeHtml(recovery.state === "unknown" ? "Нет данных" : recovery.state === "ready" ? "Готова" : "Таймер")}</span></button>`;
+  }).join("");
+  return `<div class="map-stage">
+    <svg viewBox="0 0 540 390" preserveAspectRatio="none" aria-label="Модель тела, вид ${view === "front" ? "спереди" : "сзади"}">
+      <g class="leader-layer">${leaders.map((leader) => leader.markup).join("")}</g>
+      ${base}
+      <g>${zones}</g>
+    </svg>
+    <div class="muscle-choice-layer">${buttons}</div>
+  </div>`;
 }
 
 function renderHomeMap() {
-  byId("home-map").innerHTML = bodySvg(bodyView);
+  byId("home-map").innerHTML = bodySvg(bodyView, selectedMuscle ? new Set([selectedMuscle]) : new Set());
   document.querySelectorAll("[data-body-view]").forEach((button) => {
     button.classList.toggle("active", button.dataset.bodyView === bodyView);
+  });
+}
+
+function highlightMapMuscle(muscleId, highlighted) {
+  if (!muscleId) return;
+  document.querySelectorAll(`[data-muscle="${muscleId}"], [data-leader-muscle="${muscleId}"]`).forEach((element) => {
+    element.classList.toggle("is-highlighted", highlighted || (!byId("workout-dialog").open && selectedMuscle === muscleId));
   });
 }
 
@@ -838,6 +903,7 @@ function handleClick(event) {
     renderHomeMap();
     return;
   }
+
   if (target.matches("[data-editor-view]")) {
     editorView = target.dataset.editorView;
     renderMusclePicker();
@@ -970,6 +1036,14 @@ function handleClick(event) {
   }
 }
 
+function handleMapPointer(event, highlighted) {
+  const target = event.target.closest(".map-stage [data-muscle]");
+  if (!target) return;
+  const related = event.relatedTarget?.closest?.(".map-stage [data-muscle]");
+  if (related?.dataset.muscle === target.dataset.muscle) return;
+  highlightMapMuscle(target.dataset.muscle, highlighted);
+}
+
 function handleChange(event) {
   const target = event.target;
   if (target.matches("[data-muscle-check]")) {
@@ -1013,6 +1087,10 @@ function handleKeydown(event) {
 
 function initialize() {
   document.addEventListener("click", handleClick);
+  document.addEventListener("pointerover", (event) => handleMapPointer(event, true));
+  document.addEventListener("pointerout", (event) => handleMapPointer(event, false));
+  document.addEventListener("focusin", (event) => handleMapPointer({ target: event.target, relatedTarget: null }, true));
+  document.addEventListener("focusout", (event) => handleMapPointer({ target: event.target, relatedTarget: event.relatedTarget }, false));
   document.addEventListener("change", handleChange);
   document.addEventListener("keydown", handleKeydown);
   byId("workout-form").addEventListener("submit", saveWorkout);
